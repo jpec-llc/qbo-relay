@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>QuickBooks connection</title>
+<style>
+  body { margin: 0; padding: 48px 16px; font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: #f5f5f7; color: #111; display: flex; justify-content: center; }
+  .card { background: #fff; border: 1px solid #e5e7eb; border-top: 4px solid #2ca01c; border-radius: 10px;
+          padding: 28px 32px; max-width: 560px; width: 100%; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  p { color: #4b5563; margin: 0 0 12px; line-height: 1.5; }
+  a { color: #0b6bcb; word-break: break-all; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1 id="title">Returning to MoneyPenny</h1>
+  <p id="msg">Finishing the QuickBooks connection on this computer.</p>
+  <p id="manual" hidden>If nothing happens, <a id="link" rel="noreferrer">continue here</a>.
+     This only works in a browser on the computer that runs MoneyPenny.</p>
+</div>
+<script>
+/*
+ * QuickBooks OAuth relay for MoneyPenny.
+ *
+ * Intuit refuses http://localhost as a Production redirect URI, and MoneyPenny
+ * runs on a desktop with no public address. Intuit redirects the browser here
+ * (HTTPS), and this page sends the same browser on to the local hub.
+ *
+ * It forwards ONLY the parameters Intuit's redirect carries, ONLY to the fixed
+ * local address below. It stores nothing and calls no server. The code is
+ * single-use and worthless without the app's client secret, which never leaves
+ * the MoneyPenny machine; the hub also rejects any state it did not issue.
+ */
+(function () {
+  var TARGET = 'http://localhost:9600/quickbooks/connect/callback';
+  var ALLOWED = ['code', 'state', 'realmId', 'error', 'error_description'];
+  var incoming = new URLSearchParams(window.location.search);
+  var outgoing = new URLSearchParams();
+  ALLOWED.forEach(function (name) {
+    var value = incoming.get(name);
+    if (value !== null) outgoing.set(name, value);
+  });
+  if (!outgoing.has('code') && !outgoing.has('error')) {
+    document.getElementById('title').textContent = 'Nothing to do here';
+    document.getElementById('msg').textContent =
+      'This page only completes a QuickBooks connection started from MoneyPenny.';
+    return;
+  }
+  var url = TARGET + '?' + outgoing.toString();
+  document.getElementById('link').href = url;
+  document.getElementById('manual').hidden = false;
+  window.location.replace(url);
+})();
+</script>
+</body>
+</html>
